@@ -14,12 +14,13 @@ What it does:
   company you add, against criteria you write in plain words (a "brief").
 - Lets Claude ingest postings it found elsewhere (a posting URL, or results
   from an Indeed or Dice connector).
-- Judges fit. Code checks each must-have from the posting against your
-  resume and caps the score when a years, education or certification
-  requirement is not shown.
-- Tailors your resume for a role. Code rejects numbers, scale claims and
-  skills your resume does not support. You review the draft in chat before
-  anything is exported to DOCX or PDF.
+- Judges fit. Claude extracts the must-haves from the posting. Code checks
+  the quotes and the years against your resume's dates, and caps the score
+  when a years, education or certification requirement is not shown.
+- Tailors your resume for a role. Code removes numbers your resume does not
+  support and flags scale claims and job-description skills it does not
+  support. Nothing blocks the export, so read the draft in chat and approve
+  it yourself. Export to DOCX or PDF needs the draft id from a fetched draft.
 
 It never applies to a job for you.
 
@@ -47,20 +48,23 @@ resume for one.
 ## Where your data lives
 
 Everything is stored in `~/.job-search` (set `JOB_SEARCH_HOME` to move it):
-your saved resume, brief, saved roles, drafts and exported files. It is
+your saved resume, brief, saved roles and drafts (in `job-search.db`), and
+exported files (`exports/`, or set `JOB_SEARCH_EXPORT_DIR`). Exports never
+overwrite an earlier file. It is
 outside the plugin folder, so updating or uninstalling the plugin does not
 delete it. Delete that folder to remove your data.
 
 ## Network access
 
-The server contacts only public hosts, using plain GET requests:
+The server contacts only public hosts, with read-only requests (GET, plus POST to Workday's job-list API):
 
-- Company job boards in the catalog: Greenhouse (`boards-api.greenhouse.io`),
+- Company job boards in the catalog (mostly Ashby and Greenhouse): Greenhouse (`boards-api.greenhouse.io`),
   Lever (`api.lever.co`), Ashby (`api.ashbyhq.com`), SmartRecruiters
   (`api.smartrecruiters.com`) and Workday (`*.myworkdayjobs.com`).
 - Pages you or Claude hand it: a posting URL for `ingest_posting`, or pages
-  for `web_research`. These respect robots.txt, and login-gated hosts are
-  refused.
+  for `web_research`. These respect robots.txt (one that cannot be fetched
+  counts as allowed). `linkedin.com`, `glassdoor.com` and `indeed.com` are
+  always refused, as are private network addresses.
 - PyPI, through uv, to install dependencies on first start.
 
 Your resume and brief are not sent anywhere by the server. Claude itself
@@ -83,7 +87,10 @@ names can miss a company or confuse two.
 - Indeed results carry no job text, so they cannot be ingested directly;
   Claude is pointed to the employer's own board instead. Dice text may be
   only a preview.
-- Postings that render their description with JavaScript may be refused.
+- Postings that render their description with JavaScript may be refused,
+  as is any page with under 350 characters of text.
+- Resumes should be 200 to 1000 words. A scanned PDF cannot be read; paste
+  the text instead.
 - Freshness information is evidence, not a verdict on whether a job is real.
 - The checks catch unsupported claims in a draft. They do not replace
   reading it. Review every draft yourself.
