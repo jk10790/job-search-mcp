@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "job-search": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory", "${CLAUDE_PLUGIN_ROOT}",
+        "--frozen",
+        "--no-dev",
+        "python", "-m", "job_search_mcp.server"
+      ],
+      "env": {
+        "UV_PROJECT_ENVIRONMENT": "${CLAUDE_PLUGIN_DATA}/venv"
+      }
+    }
+  }
+}

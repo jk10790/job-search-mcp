@@ -1,0 +1,28 @@
+{
+  "name": "job-search-mcp",
+  "version": "0.1.0",
+  "description": "Find jobs on company career boards, check your resume against each posting, and tailor it without inventing experience. Runs locally.",
+  "author": {
+    "name": "Jaikiran Mathukumalli"
+  },
+  "homepage": "https://github.com/jk10790/job-search-mcp",
+  "repository": "https://github.com/jk10790/job-search-mcp",
+  "license": "MIT",
+  "keywords": [
+    "jobs",
+    "resume",
+    "mcp",
+    "job-search"
+  ],
+  "network": {
+    "hosts": [
+      "boards-api.greenhouse.io",
+      "api.lever.co",
+      "api.ashbyhq.com",
+      "api.smartrecruiters.com",
+      "*.myworkdayjobs.com",
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
+  }
+}

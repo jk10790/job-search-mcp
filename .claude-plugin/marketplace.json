@@ -1,0 +1,17 @@
+{
+  "name": "job-search-mcp",
+  "owner": {
+    "name": "Jaikiran Mathukumalli"
+  },
+  "plugins": [
+    {
+      "name": "job-search-mcp",
+      "source": "./",
+      "description": "Find jobs on company career boards, check your resume against each posting, and tailor it without inventing experience. Runs locally.",
+      "version": "0.1.0"
+    }
+  ],
+  "metadata": {
+    "description": "Job search tools for Claude Code: find jobs, check fit, tailor a resume."
+  }
+}
