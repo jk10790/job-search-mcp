@@ -29,6 +29,10 @@ def resume_dir() -> Path:
     return private_dir(home() / "resume")
 
 
+def reports_dir() -> Path:
+    return private_dir(home() / "reports")
+
+
 def export_dir() -> Path:
     override = os.environ.get(EXPORT_ENV, "").strip()
     return Path(override).expanduser() if override else private_dir(home() / "exports")

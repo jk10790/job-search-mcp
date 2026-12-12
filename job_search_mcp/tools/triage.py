@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 
+from .. import report
 from ..config import settings
 from ..llm.session_executor import CompletionInvalid, prepare_task
 from ..pipelines import resumable
@@ -271,9 +272,14 @@ def _render_fit_recorded(role_id: int, result: dict) -> str:
         f"matching: {', '.join(evaluation.get('matching_areas') or []) or 'none'}\n"
         f"missing: {', '.join(evaluation.get('missing_areas') or []) or 'none'}"
     )
-    line = common._sponsorship_line((result.get("role") or {}).get("company"))
+    role = result.get("role") or {}
+    line = common._sponsorship_line(role.get("company"))
     text = f"{text}\n{line}" if line else text
-    return f"{text}\n\n{requirements.render_block(evaluation.get('requirement_report'))}"
+    return common.with_report(
+        f"{text}\n\n{requirements.render_block(evaluation.get('requirement_report'))}",
+        f"fit-{role_id}.html",
+        lambda: report.fit_report(role, evaluation, line),
+    )
 
 
 @mcp.tool()

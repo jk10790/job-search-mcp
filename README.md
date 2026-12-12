@@ -37,20 +37,26 @@ It runs where local MCP servers run: Claude Code in the terminal, in an IDE,
 or in the desktop app's Code tab. It does not run in plain claude.ai chat.
 The first start downloads the Python dependencies, so it takes a moment.
 
+Model: use Sonnet. It is the model the plugin was tested with, end to end.
+The code checks the model's answers, so a larger model is not needed; Haiku
+is untested. Pick the model in your Claude Code session; the plugin has no
+model setting.
+
 ## First use
 
 Ask Claude to set up your job search. It will ask for your resume (a PDF,
 DOCX, text or Markdown file, or pasted text), your target titles, locations
 and whether you need visa sponsorship, then write and confirm a brief with
 you. After that, ask it to find jobs, check your fit for one, or tailor your
-resume for one.
+resume for one. Search, fit and draft results are also saved as an HTML report
+you can open; Claude gives you its path.
 
 ## Where your data lives
 
 Everything is stored in `~/.job-search` (set `JOB_SEARCH_HOME` to move it):
 your saved resume, brief, saved roles and drafts (in `job-search.db`), and
-exported files (`exports/`, or set `JOB_SEARCH_EXPORT_DIR`). Exports never
-overwrite an earlier file. It is
+exported files (`exports/`, or set `JOB_SEARCH_EXPORT_DIR`) and HTML reports
+(`reports/`). Exports never overwrite an earlier file. It is
 outside the plugin folder, so updating or uninstalling the plugin does not
 delete it. Delete that folder to remove your data.
 

@@ -24,6 +24,8 @@ file is the order of work and the rules.
 - The server's reports (requirement check, unmet must-haves, score caps,
   validation issues) are made by code. Show them to the user as written. Do
   not soften, reword away, or override a cap or an unmet must-have.
+- When a tool's result ends with a `Report:` path, give the user that path.
+  They open it to see the full result; your summary may leave things out.
 - Never export a draft the user has not approved in chat. Never apply to a
   job for the user, and never submit anything to an employer.
 - Quote exactly where a tool asks for a quote. Do not fill a field to get

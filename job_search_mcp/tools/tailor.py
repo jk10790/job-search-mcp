@@ -25,6 +25,7 @@ from ..tool_rendering import (
     paginate_text_blocks,
 )
 from .. import paths
+from .. import report as report_module
 from . import common
 from .app import mcp
 
@@ -468,15 +469,15 @@ def _render_validation(context: Any) -> list[str]:
     return lines
 
 
-def _requirement_block(context: Any) -> str:
-    """Requirement check, recruiter search and the draft's additions, all computed by code from the stored run.
+def _requirement_parts(context: Any) -> tuple[Optional[dict], Optional[list], Optional[dict]]:
+    """`(report, recruiter search, additions)` computed by code from the stored run; all None without a report.
 
     The must-have verdicts stay based on the ORIGINAL resume (they were recorded
     at fit time); only the search and the additions are recomputed on the draft.
     """
     report = getattr(context.evaluation, "requirement_report", None)
     if not report:
-        return requirements.render_block(None)
+        return None, None, None
     jd = context.analyzed_jd
     draft = context.tailored_resume or ""
     title = (context.request.job_title or getattr(jd, "job_title", "") or "").strip()
@@ -487,7 +488,43 @@ def _requirement_block(context: Any) -> str:
         draft,
         flagged,
     )
-    return requirements.render_block(report, search, new)
+    return report, search, new
+
+
+def _requirement_block(context: Any) -> str:
+    """Requirement check, recruiter search and the draft's additions, all computed by code from the stored run."""
+    return requirements.render_block(*_requirement_parts(context))
+
+
+def _draft_report(context: Any, run_id: str, draft_id: str) -> str:
+    """The HTML report of a finished draft, from the same data `tailor_draft` prints."""
+    report, search, new = _requirement_parts(context)
+    validation = context.validation
+    request = context.request
+    return report_module.draft_report(
+        {
+            "job_title": request.job_title,
+            "company": request.company,
+            "run_id": run_id,
+            "draft_id": draft_id,
+            "requirement_report": report,
+            "search": search,
+            "new": new,
+            "validation": None
+            if validation is None
+            else {
+                "quality_score": validation.quality_score,
+                "is_valid": validation.is_valid,
+                "issues": [
+                    {"severity": i.severity, "category": i.category, "message": i.message, "suggestion": i.suggestion}
+                    for i in validation.issues or []
+                ],
+                "flagged": list((validation.metric_provenance or {}).get("flagged") or []),
+            },
+            "original": context.original_resume_text or context.resume_text or "",
+            "draft": context.tailored_resume,
+        }
+    )
 
 
 @mcp.tool()
@@ -542,7 +579,7 @@ def tailor_draft(run_id: str, offset: int = 0) -> str:
             "\n\nShow this draft to the user. Once they approve it, ask whether they want docx, pdf or both, "
             f"then export it with tailor_export(run_id={run_id!r}, draft_id={draft_id!r}, formats='docx,pdf')."
         )
-    return out
+    return common.with_report(out, f"draft-{draft_id}.html", lambda: _draft_report(context, run_id, draft_id))
 
 
 _DRAFT_OVERHEAD_TOKENS = 600  # the paging note and instructions appended after the page

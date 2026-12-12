@@ -6,6 +6,7 @@ import re
 from typing import Optional
 
 
+from .. import report
 from ..config import settings
 from ..services.discover_roles_service import DiscoverConfigError, DiscoverSearchCriteria
 from ..services.discovery.freshness import compute_freshness_for_roles
@@ -159,7 +160,16 @@ def discover_search(
     rendered = render_role_list(roles, header)
     if warnings:
         rendered += "\n\nwarnings: " + "; ".join(str(item) for item in warnings)
-    return rendered
+    return common.with_report(
+        rendered,
+        "search.html",
+        lambda: report.search_report(roles, "Search results", [header, _brief_fact(user_id)], warnings),
+    )
+
+
+def _brief_fact(user_id: int) -> str:
+    brief = common._brief_service().get_active_brief(user_id)
+    return f"brief v{brief['version']}" if brief else "no accepted brief"
 
 
 _OFFSET_NOTE_RE = re.compile(r"call again with offset=(\d+)")
@@ -220,7 +230,13 @@ def discover_list(inbox_state: str = "active", search: str = "", limit: int = 40
             f"\n\nThis page is full ({capped_limit} roles) -- there may be more; call discover_list "
             f"again with offset={safe_offset + capped_limit} to check."
         )
-    return rendered
+    return common.with_report(
+        rendered,
+        "search.html",
+        lambda: report.search_report(
+            roles, f"Saved roles: {inbox_state}", [f"{len(roles)} roles from offset {safe_offset}", _brief_fact(user_id)]
+        ),
+    )
 
 
 @mcp.tool()

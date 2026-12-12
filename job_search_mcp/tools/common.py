@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Callable, Optional
 
+from .. import report
 from ..llm.session_executor import PreparedTask
 from ..services.brief_service import BriefService
 from ..services.discover_roles_service import DiscoverRolesService
@@ -130,3 +131,15 @@ def _sponsorship_line(company_name: object) -> str:
         return sponsorship_summary(company, catalog.sponsorship_period)
     except Exception:
         return ""
+
+
+def with_report(text: str, name: str, build: Callable[[], str]) -> str:
+    """`text` plus a last line giving the HTML report `build()` writes as reports/<name>.
+
+    The report is extra: when it cannot be written the tool still succeeds and says why.
+    """
+    try:
+        path = report.write(name, build())
+    except Exception as exc:
+        return f"{text}\n\nReport not written: {exc}"
+    return f"{text}\n\nReport: {path} -- give this path to the user."

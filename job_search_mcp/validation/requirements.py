@@ -666,30 +666,48 @@ def _capped(items: Sequence[str], n: int = 8) -> str:
     return ", ".join(items[:n]) + (f", +{len(items) - n} more" if len(items) > n else "")
 
 
+def header_line(report: Dict[str, Any]) -> str:
+    rows = report["checks"]
+    if not rows:
+        return "Requirement check: NOTHING WAS CHECKED (no must-haves listed)"
+    if report.get("uncovered"):
+        return f"Requirement check ({len(rows)} must-haves checked; some required text was NOT checked, see below)"
+    return f"Requirement check ({len(rows)} must-haves, all {len(rows)} checked)"
+
+
+def years_text(row: Dict[str, Any]) -> str:
+    """The years a must-have needs against what the resume shows; "" when it names no years."""
+    if not row.get("years_required"):
+        return ""
+    if row.get("years_shown") is not None:
+        return f"{row['years_shown']:g} of {row['years_required']:g} years shown"
+    if row["status"] != "not_shown":
+        return f"{row['years_note']} (needs {row['years_required']:g})"
+    return f"needs {row['years_required']:g} years"
+
+
+def cap_line(report: Dict[str, Any]) -> str:
+    """The score-cap sentence; "" when no hard requirement is missing."""
+    if not report.get("cap_reason"):
+        return ""
+    if report.get("changed"):
+        return f"Score: model said {report['model_score']}; capped at {report['score']} (should_apply=false) because: {report['cap_reason']}"
+    return f"Hard requirement not met: {report['cap_reason']}"
+
+
 def render_block(report: Optional[Dict[str, Any]], search: Optional[List[Dict[str, str]]] = None,
                  new: Optional[Dict[str, List[str]]] = None) -> str:
     """The code-written block. `search`/`new` only exist for a draft."""
     if not report:
         return f"{BLOCK_PREFIX}\n{NO_RECORD_LINE}"
     rows = report["checks"]
-    if not rows:
-        header = "Requirement check: NOTHING WAS CHECKED (no must-haves listed)"
-    elif report.get("uncovered"):
-        header = f"Requirement check ({len(rows)} must-haves checked; some required text was NOT checked, see below)"
-    else:
-        header = f"Requirement check ({len(rows)} must-haves, all {len(rows)} checked)"
-    lines = [BLOCK_PREFIX, header]
+    lines = [BLOCK_PREFIX, header_line(report)]
     if not report.get("section_found"):
         lines.append("required section not found; list is the model's reading")
     for row in rows:
         parts = [f"{row['id']} [{row['status']}] \"{_short(row['quote'], 200)}\""]
-        if row.get("years_required"):
-            if row.get("years_shown") is not None:
-                parts.append(f"{row['years_shown']:g} of {row['years_required']:g} years shown")
-            elif row["status"] != "not_shown":
-                parts.append(f"{row['years_note']} (needs {row['years_required']:g})")
-            else:
-                parts.append(f"needs {row['years_required']:g} years")
+        if years_text(row):
+            parts.append(years_text(row))
         if row["resume_quotes"] and row["status"] != "not_shown":
             qs = row["resume_quotes"]
             shown_q = " | ".join(f"\"{_short(q, 90)}\"" for q in qs[:3]) + (f" | +{len(qs) - 3} more" if len(qs) > 3 else "")
@@ -700,11 +718,8 @@ def render_block(report: Optional[Dict[str, Any]], search: Optional[List[Dict[st
     if report.get("uncovered"):
         lines.append("NOT CHECKED (required text no must-have covers): " + "; ".join(f"'{u}'" for u in report["uncovered"][:4])
                      + (f"; +{len(report['uncovered']) - 4} more" if len(report["uncovered"]) > 4 else ""))
-    if report.get("cap_reason"):
-        if report.get("changed"):
-            lines.append(f"Score: model said {report['model_score']}; capped at {report['score']} (should_apply=false) because: {report['cap_reason']}")
-        else:
-            lines.append(f"Hard requirement not met: {report['cap_reason']}")
+    if cap_line(report):
+        lines.append(cap_line(report))
     if search is not None:
         lines.append("Recruiter search (exact words, case-insensitive; no score):")
         for s in search:
