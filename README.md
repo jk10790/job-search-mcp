@@ -1,133 +1,120 @@
 # job-search-mcp
 
-A Claude Code plugin that finds jobs on company career boards, checks your
-resume against each posting, and tailors the resume for the roles you pick.
-It is an MCP server plus a skill that tells Claude the order of work.
+A Claude Code plugin that finds jobs on company career boards, checks your resume
+against each posting, and tailors the resume for the roles you pick.
 
-The server does the retrieval, filtering and checking in code. Claude does the
-reading and judging in your own session. The server makes no model calls and
-needs no API key.
+- **Search:** about 300 companies' public job boards, plus any you add, filtered by
+  criteria you write in plain words (your "brief").
+- **Other sources:** Claude can also hand in a posting URL, or results from a Dice connector.
+- **Fit:** Claude reads the posting and judges. Code checks its quotes, counts years
+  from your resume's dates, and caps the score when a required year count, degree or
+  certification is not shown.
+- **Tailoring:** code removes numbers your resume does not support and flags other
+  unsupported claims. You approve the draft before it is exported to DOCX or PDF.
 
-What it does:
-
-- Searches a catalog of about 300 companies' public job boards, and any
-  company you add, against criteria you write in plain words (a "brief").
-- Lets Claude ingest postings it found elsewhere (a posting URL, or results
-  from an Indeed or Dice connector).
-- Judges fit. Claude extracts the must-haves from the posting. Code checks
-  the quotes and the years against your resume's dates, and caps the score
-  when a years, education or certification requirement is not shown.
-- Tailors your resume for a role. Code removes numbers your resume does not
-  support and flags scale claims and job-description skills it does not
-  support. Nothing blocks the export, so read the draft in chat and approve
-  it yourself. Export to DOCX or PDF needs the draft id from a fetched draft.
-
-It never applies to a job for you.
+It runs on your computer, inside your own Claude session. It needs no API key and
+never applies to a job for you.
 
 ## Install
 
-Needs [uv](https://docs.astral.sh/uv/). In Claude Code:
+Install [uv](https://docs.astral.sh/uv/), then in Claude Code:
 
 ```
 /plugin marketplace add jk10790/job-search-mcp
 /plugin install job-search-mcp@job-search-mcp
 ```
 
-It runs where local MCP servers run: Claude Code in the terminal, in an IDE,
-or in the desktop app's Code tab. It does not run in plain claude.ai chat.
-The first start downloads the Python dependencies, so it takes a moment.
+It works in the terminal, in an IDE, and in the desktop app's Code tab, but not in
+plain claude.ai chat. The first start downloads dependencies, so it takes a moment.
 
-Model: use Sonnet. It is the model the plugin was tested with, end to end.
-The code checks the model's answers, so a larger model is not needed; Haiku
-is untested. Pick the model in your Claude Code session; the plugin has no
-model setting.
+Use a Sonnet model: the plugin was tested with it. Haiku is untested.
 
-## First use
+To update, run these in a terminal, then restart Claude Code:
 
-Ask Claude to set up your job search. It will ask for your resume (a PDF,
-DOCX, text or Markdown file, or pasted text), your target titles, locations
-and whether you need visa sponsorship, then write and confirm a brief with
-you. After that, ask it to find jobs, check your fit for one, or tailor your
-resume for one. Search, fit and draft results are also saved as an HTML report
-you can open; Claude gives you its path.
+```bash
+claude plugin marketplace update job-search-mcp
+claude plugin update job-search-mcp@job-search-mcp
+```
 
-## Where your data lives
+## Use
 
-Everything is stored in `~/.job-search` (set `JOB_SEARCH_HOME` to move it):
-your saved resume, brief, saved roles and drafts (in `job-search.db`), and
-exported files (`exports/`, or set `JOB_SEARCH_EXPORT_DIR`) and HTML reports
-(`reports/`). Exports never overwrite an earlier file. It is
-outside the plugin folder, so updating or uninstalling the plugin does not
-delete it. Delete that folder to remove your data.
+Say **"set up my job search"**. Claude asks for your resume (PDF, DOCX, text,
+Markdown or pasted), target titles, locations and visa needs, then writes a brief
+for you to approve.
+
+After that, ask in your own words:
+
+- "Find new jobs"
+- "Check my fit for this one"
+- "Tailor my resume for role 42"
+- "Stop showing me jobs that need a security clearance"
+
+Search, fit and draft results are also saved as HTML reports; Claude gives you the path.
+
+## Your data
+
+Everything is stored in `~/.job-search`: resume, brief, roles and drafts, plus
+`exports/` and `reports/`. Updating or uninstalling the plugin leaves it alone. To
+erase your data, delete that folder.
+
+To move it, set `JOB_SEARCH_HOME`. To move only exports, set `JOB_SEARCH_EXPORT_DIR`.
 
 ## Network access
 
-The server contacts only public hosts, with read-only requests (GET, plus POST to Workday's job-list API):
+The server sends your resume and brief nowhere. Claude reads them as part of your
+session. The server only makes read-only requests to:
 
-- Company job boards in the catalog (mostly Ashby and Greenhouse): Greenhouse (`boards-api.greenhouse.io`),
-  Lever (`api.lever.co`), Ashby (`api.ashbyhq.com`), SmartRecruiters
-  (`api.smartrecruiters.com`) and Workday (`*.myworkdayjobs.com`).
-- Pages you or Claude hand it: a posting URL for `ingest_posting`, or pages
-  for `web_research`. These respect robots.txt (one that cannot be fetched
-  counts as allowed). `linkedin.com`, `glassdoor.com` and `indeed.com` are
-  always refused, as are private network addresses.
-- PyPI, through uv, to install dependencies on first start.
+- **Job boards:** Greenhouse, Lever, Ashby, SmartRecruiters and Workday.
+- **Pages you or Claude hand it.** It follows robots.txt and always refuses LinkedIn,
+  Glassdoor, Indeed and private network addresses.
+- **PyPI,** through uv, to install dependencies.
 
-Your resume and brief are not sent anywhere by the server. Claude itself
-reads them as part of your session, as with any Claude Code work. Saving
-exports to Google Drive happens only if you ask, through your own Drive
-connector.
-
-## Sponsorship data
-
-Sponsorship information comes from US Department of Labor disclosure data
-(certified H-1B LCA and PERM filings), matched to company names. Each report
-states the filing period it covers. These numbers are history, not a promise
-that a company will sponsor you or that a given role is eligible. Matching on
-names can miss a company or confuse two.
+Exports go to Google Drive only if you ask, through your own Drive connector.
 
 ## Limits
 
-- The catalog covers tracked companies. Other sources need Claude to find
-  postings and hand them in.
-- Indeed results carry no job text, so they cannot be ingested directly;
-  Claude is pointed to the employer's own board instead. Dice text may be
-  only a preview.
-- Postings that render their description with JavaScript may be refused,
-  as is any page with under 350 characters of text.
-- Resumes should be 200 to 1000 words. A scanned PDF cannot be read; paste
-  the text instead.
-- Freshness information is evidence, not a verdict on whether a job is real.
-- The checks catch unsupported claims in a draft. They do not replace
-  reading it. Review every draft yourself.
+- Search covers only the companies in the catalog and those you add.
+- Indeed results carry no job text, so Claude uses the employer's own page instead.
+  Dice text may be only a preview.
+- Pages that need JavaScript, or have under 350 characters of text, may be refused.
+- Scanned PDFs cannot be read; paste the text. Resumes should be 200 to 1000 words.
+- Sponsorship figures are past US Department of Labor filings (H-1B and PERM) matched
+  by company name. They can be wrong and do not promise sponsorship.
+- Freshness details are evidence, not proof that a job is real.
+- The checks can miss things. Read every draft before you use it.
 
 ## Development
 
-```
+```bash
 uv sync
 uv run pytest
+claude plugin validate .
 ```
 
-Raise the version in `pyproject.toml`, `uv.lock`, `job_search_mcp/__init__.py`, `.claude-plugin/plugin.json`
-and `.claude-plugin/marketplace.json` with every release: `claude plugin update`
-does nothing while the version is unchanged.
+| Path | Contents |
+|---|---|
+| `skills/job-search/SKILL.md` | the order of work and rules Claude follows |
+| `job_search_mcp/tools/` | the MCP tools |
+| `job_search_mcp/services/` | search, brief and freshness logic |
+| `job_search_mcp/pipelines/` | fit and tailoring steps, paused while Claude answers |
+| `job_search_mcp/validation/` | requirement and grounding checks |
+| `job_search_mcp/data/discovery_sources.yml` | the company catalog |
 
-To refresh the sponsorship counts, download the Labor Department's PERM and LCA
-disclosure spreadsheets and run `scripts/build_sponsors.py` (usage at the top of
-the file). Its tests need two extra packages:
+**Releasing.** Raise the version in all five files, or `claude plugin update` does
+nothing: `pyproject.toml`, `uv.lock`, `job_search_mcp/__init__.py`,
+`.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
 
-```
+**Refreshing sponsorship data.** Follow the instructions at the top of
+`scripts/build_sponsors.py`. Its tests need extra packages:
+
+```bash
 uv run --with pandas --with openpyxl python -m pytest tests/test_build_sponsors.py
 ```
-
-The plugin starts the server with
-`uv run --directory ${CLAUDE_PLUGIN_ROOT} --frozen --no-dev python -m job_search_mcp.server`;
-see `.mcp.json`.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
 
 The job-board scanning approach was inspired by
-[santifer/career-ops](https://github.com/santifer/career-ops) (MIT). No code
-from it is included.
+[santifer/career-ops](https://github.com/santifer/career-ops) (MIT). No code from it
+is included.
