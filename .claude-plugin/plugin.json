@@ -1,6 +1,6 @@
 {
   "name": "job-search-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Find jobs on company career boards, check your resume against each posting, and tailor it without inventing experience. Runs locally.",
   "author": {
     "name": "Jaikiran Mathukumalli"

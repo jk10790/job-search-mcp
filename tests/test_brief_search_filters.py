@@ -232,3 +232,21 @@ def test_the_onsite_path_is_unchanged():
     assert _verdict(any_mode, "New York, NY", remote_mode="onsite").accepted
     assert not _verdict(any_mode, "Romania", remote_mode="hybrid").accepted
     assert not _verdict(any_mode, "Romania (Remote)", remote_mode="onsite").accepted
+
+
+@pytest.mark.parametrize("remote_mode", ["onsite", "hybrid", "Not specified", "unknown"])
+@pytest.mark.parametrize(
+    "location",
+    ["Remote; United States", "Remote US", "Denver; Austin; Remote", "Santa Monica, CA; Remote - US",
+     "Bengaluru, India; Remote, New York, United States"],
+)
+def test_a_location_that_lists_remote_is_held_to_the_remote_rules(location, remote_mode):
+    brief = _brief(["boston", "remote"], ())
+    assert _verdict(brief, location, remote_mode=remote_mode).accepted, location
+
+
+def test_listing_remote_does_not_admit_what_the_brief_rules_out():
+    assert not _verdict(_brief(["boston", "remote"], ()), "Romania (Remote)", remote_mode="onsite").accepted
+    assert not _verdict(_brief(["boston", "remote"], ()), "Denver, CO", remote_mode="onsite").accepted
+    assert not _verdict(_brief(["boston"], ("onsite",)), "Denver; Remote", remote_mode="onsite").accepted
+    assert not _verdict(_brief(["boston"], ()), "Denver; Remote", remote_mode="onsite").accepted

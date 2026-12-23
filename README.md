@@ -108,6 +108,18 @@ uv sync
 uv run pytest
 ```
 
+Raise the version in `pyproject.toml`, `uv.lock`, `job_search_mcp/__init__.py`, `.claude-plugin/plugin.json`
+and `.claude-plugin/marketplace.json` with every release: `claude plugin update`
+does nothing while the version is unchanged.
+
+To refresh the sponsorship counts, download the Labor Department's PERM and LCA
+disclosure spreadsheets and run `scripts/build_sponsors.py` (usage at the top of
+the file). Its tests need two extra packages:
+
+```
+uv run --with pandas --with openpyxl python -m pytest tests/test_build_sponsors.py
+```
+
 The plugin starts the server with
 `uv run --directory ${CLAUDE_PLUGIN_ROOT} --frozen --no-dev python -m job_search_mcp.server`;
 see `.mcp.json`.

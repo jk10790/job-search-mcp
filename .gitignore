@@ -2,3 +2,5 @@
 __pycache__/
 .pytest_cache/
 *.pyc
+# Derived by scripts/build_sponsors.py
+sponsors.json

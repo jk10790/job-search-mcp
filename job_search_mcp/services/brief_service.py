@@ -585,6 +585,11 @@ def evaluate_hard_filters(
                 )
                 return FilterVerdict(False, clause, f"location '{location}' matches excluded location '{excluded}'")
     included_keys = [k for k in (_normalise_location(i) for i in compiled.include_locations) if k]
+    # Boards often mark a role onsite or hybrid while its location also lists
+    # "Remote" ("New York; Remote - US"). When the brief takes remote work, that
+    # role is open to the candidate, so the remote rules below apply to it.
+    if re.search(r"\bremote\b", location_key) and "remote" in {*included_keys, *compiled.remote_modes}:
+        is_remote = True
     if require_location and included_keys and not location_key and not is_remote:
         # Final check only: the search is done, so a blank location is one that
         # could not be resolved (Workday lists "4 Locations" and nothing else, and
